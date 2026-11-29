@@ -7,10 +7,9 @@ export function analyzeSymptoms(userInput) {
   // -------------------------------------------------------------
   // 1. GREETINGS & INTRODUCTIONS
   // -------------------------------------------------------------
-  const isGreeting = /^(hi|hello|hey|good morning|good afternoon|good evening|greetings|howdy|hola)(\s|$|[!.,?])/i.test(text) ||
-    text === "hi" || text === "hello" || text === "hey";
-  
-  if (isGreeting && text.length < 35 && !text.includes("pain") && !text.includes("hurt") && !text.includes("fever") && !text.includes("sick")) {
+  const isGreeting = /^(?:h(?:i+|e+y+|ell+o+)|good\s+(?:morning|afternoon|evening)|greetings|howdy|hola)(?:\s+(?:there|how are you|how's it going))?[.!?,\s]*$/i.test(text);
+
+  if (isGreeting) {
     return {
       isConversational: true,
       text: "Hello! I am Dr. Nova AI, your clinical triage assistant at PulseGuard Medical Center. I am here to assist you 24/7 with:\n\n• Assessing symptoms & identifying urgent red flags\n• Recommending the appropriate medical specialty\n• Booking an appointment with our on-duty physicians\n• Providing at-home first aid & questions to ask your doctor\n\nHow are you feeling today, or what symptoms are you experiencing?",
@@ -21,7 +20,7 @@ export function analyzeSymptoms(userInput) {
   // -------------------------------------------------------------
   // 2. GRATITUDE & POLITE CLOSINGS
   // -------------------------------------------------------------
-  if (/^(thank you|thanks|thank you so much|thx|appreciate it|ok thanks|got it|bye|goodbye)(\s|$|[!.,?])/i.test(text)) {
+  if (/^(?:(?:ok(?:ay)?|alright|got it)[,\s]+)?(?:thank\s+you(?:\s+so\s+much)?|thanks?(?:\s+(?:a lot|so much))?|thx|ty|appreciate\s+it|bye|goodbye)(?:\s+(?:bye|goodbye))?[.!?,\s]*$/i.test(text)) {
     return {
       isConversational: true,
       text: "You're very welcome! Your health and well-being are our highest priority. If your symptoms change or worsen, please don't hesitate to check back with me or contact our 24/7 Emergency Dispatch at (800) 555-0199. Take care and stay safe!",
