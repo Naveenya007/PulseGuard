@@ -1,6 +1,9 @@
 import uvicorn
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from config import settings
 from database.connection import engine, Base
 from database.seed_data import seed_database
@@ -46,7 +49,7 @@ def on_startup():
     seed_database()
     print("[INFO] PulseGuard Hospital Assistant Backend API is Ready.")
 
-@app.get("/")
+@app.get("/health")
 def health_check():
     return {
         "service": settings.PROJECT_NAME,
@@ -54,6 +57,10 @@ def health_check():
         "emergency_dispatch_active": True,
         "docs_url": "/docs"
     }
+
+frontend_dist = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if frontend_dist.is_dir():
+    app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host=settings.HOST, port=settings.PORT, reload=True)

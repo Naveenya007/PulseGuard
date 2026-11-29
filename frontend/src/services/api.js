@@ -1,9 +1,9 @@
 import axios from 'axios';
 
-const configuredApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-const API_BASE_URL = /^https?:\/\//i.test(configuredApiUrl)
-  ? configuredApiUrl
-  : `https://${configuredApiUrl}`;
+const configuredApiUrl = import.meta.env.VITE_API_URL;
+const API_BASE_URL = configuredApiUrl
+  ? (/^https?:\/\//i.test(configuredApiUrl) ? configuredApiUrl : `https://${configuredApiUrl}`)
+  : (import.meta.env.PROD ? window.location.origin : 'http://localhost:8000');
 
 const client = axios.create({
   baseURL: API_BASE_URL,
