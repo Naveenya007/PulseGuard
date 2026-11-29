@@ -1,0 +1,44 @@
+{
+  "triage_standards": {
+    "version": "Emergency Severity Index (ESI) v4",
+    "critical_thresholds": {
+      "heart_rate_max": 120,
+      "heart_rate_min": 50,
+      "spo2_min": 92,
+      "systolic_bp_min": 90,
+      "systolic_bp_max": 180
+    },
+    "departments": [
+      {
+        "id": "emergency",
+        "name": "Emergency Trauma Center (Level 1)",
+        "acuity_levels": ["ESI 1", "ESI 2"],
+        "target_doctor": "Dr. Sarah Jenkins, MD, FACEP"
+      },
+      {
+        "id": "cardiology",
+        "name": "Cardiovascular Medicine",
+        "acuity_levels": ["ESI 2", "ESI 3"],
+        "target_doctor": "Dr. Elena Vance, MD, FACC"
+      },
+      {
+        "id": "neurology",
+        "name": "Neurology & Neurosciences",
+        "acuity_levels": ["ESI 2", "ESI 3", "ESI 4"],
+        "target_doctor": "Dr. Marcus Thorne, MD, PhD"
+      },
+      {
+        "id": "orthopedics",
+        "name": "Orthopedics & Joint Care",
+        "acuity_levels": ["ESI 3", "ESI 4"],
+        "target_doctor": "Dr. Priya Patel, MD"
+      },
+      {
+        "id": "pediatrics",
+        "name": "Pediatric Critical Care & Wellness",
+        "acuity_levels": ["ESI 2", "ESI 3", "ESI 4"],
+        "target_doctor": "Dr. Julian Ross, MD, FAAP"
+      }
+    ]
+  }
+}

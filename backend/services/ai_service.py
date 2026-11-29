@@ -1,0 +1,202 @@
+import uuid
+from datetime import datetime
+from config import settings
+from schemas.triage_schema import TriageRequest, TriageResponse, ConditionHypothesis
+
+def perform_ai_triage(request: TriageRequest) -> TriageResponse:
+    text = (request.symptoms or "").lower()
+    triage_id = f"TR-{uuid.uuid4().hex[:6].upper()}"
+
+    # 1. Critical Emergency Red Flags (Cardiac, Stroke, Anaphylaxis, Severe Trauma)
+    is_cardiac = (
+        ("chest" in text and any(w in text for w in ["pain", "tight", "pressure", "crushing", "heaviness"])) or
+        ("heart" in text and any(w in text for w in ["attack", "racing", "pounding"])) or
+        ("shortness of breath" in text and "chest" in text)
+    )
+
+    is_stroke = any(phrase in text for phrase in [
+        "slurred speech", "face drooping", "arm weak", "sudden numbness", "can't speak", "stroke"
+    ])
+
+    is_anaphylaxis = (
+        ("throat" in text and any(w in text for w in ["closing", "swelling"])) or
+        "swollen tongue" in text or "difficulty breathing after eating" in text
+    )
+
+    if is_cardiac or is_stroke or is_anaphylaxis:
+        condition_name = (
+            "Acute Coronary Syndrome (Myocardial Infarction / Angina)" if is_cardiac
+            else "Acute Ischemic Stroke (CVA)" if is_stroke
+            else "Systemic Anaphylaxis"
+        )
+        return TriageResponse(
+            triage_id=triage_id,
+            urgency="CRITICAL",
+            urgencyLabel="Critical Emergency (Immediate ER)",
+            badgeColor="bg-red-500 text-white",
+            alertClass="border-red-500 bg-red-50 text-red-900",
+            recommendedDept="emergency",
+            departmentName="Emergency & Trauma Level 1",
+            recommendedDoctorId="doc-5",
+            summary="Potential high-acuity life-critical presentation detected. Immediate emergency medical intervention is required.",
+            possibleConditions=[
+                ConditionHypothesis(name=condition_name, likelihood="High Priority Alert"),
+                ConditionHypothesis(name="Unstable Cardiopulmonary Compromise", likelihood="Rule Out Immediately")
+            ],
+            firstAid=[
+                "Call 911 or activate the Hospital Emergency SOS immediately.",
+                "Chew 325mg non-enteric Aspirin if not allergic and advised by dispatch." if is_cardiac else "Keep patient in a seated recovery position.",
+                "Do NOT drive yourself to the hospital; await paramedic transport with ECG telemetry.",
+                "Loosen tight clothing around neck and waist."
+            ],
+            redFlags=[
+                "Radiating pain to left arm, neck, or jaw",
+                "Loss of consciousness, severe dizziness, or cold diaphoresis",
+                "Cyanosis (blue tint around lips or fingernails)"
+            ],
+            suggestedQuestions=[
+                "What does the 12-lead ECG and serial troponin reveal?",
+                "Is urgent catheterization or thrombolysis indicated?",
+                "What are continuous telemetry cardiac metrics?"
+            ],
+            timestamp=datetime.utcnow()
+        )
+
+    # 2. Neurological / Severe Headache
+    if any(w in text for w in ["headache", "migraine", "aura", "concussion", "dizzy", "vertigo"]):
+        is_severe = any(w in text for w in ["worst headache", "thunderclap", "stiff neck", "vomiting"])
+        return TriageResponse(
+            triage_id=triage_id,
+            urgency="URGENT" if is_severe else "ROUTINE",
+            urgencyLabel="Urgent Priority (Neurology Consult)" if is_severe else "Routine Specialist Evaluation",
+            badgeColor="bg-amber-500 text-white" if is_severe else "bg-emerald-500 text-white",
+            alertClass="border-amber-500 bg-amber-50 text-amber-900" if is_severe else "border-teal-500 bg-teal-50 text-teal-900",
+            recommendedDept="neurology",
+            departmentName="Neurology & Neurosciences",
+            recommendedDoctorId="doc-2",
+            summary="Neuro-vascular symptoms detected. Clinical evaluation advised to assess intracranial etiologies.",
+            possibleConditions=[
+                ConditionHypothesis(name="Acute Migraine with Aura / Cluster Headache", likelihood="Probable (72%)"),
+                ConditionHypothesis(name="Tension-Type Vascular Cephalea", likelihood="Differential"),
+                ConditionHypothesis(name="Subarachnoid Bleed / Intracranial Pressure", likelihood="Rule Out if Thunderclap")
+            ],
+            firstAid=[
+                "Rest in a quiet, dark room away from screens and bright light.",
+                "Apply cold gel compress to the forehead or back of neck.",
+                "Maintain oral hydration with electrolyte solution."
+            ],
+            redFlags=[
+                "Sudden peak intensity within seconds ('thunderclap')",
+                "High fever with stiff neck and confusion",
+                "Sudden loss of visual field or persistent motor weakness"
+            ],
+            suggestedQuestions=[
+                "Does my presentation warrant an urgent non-contrast CT or MRI of the brain?",
+                "Are triptans or CGRP receptor antagonists recommended?",
+                "Should prophylactic headache therapy be initiated?"
+            ],
+            timestamp=datetime.utcnow()
+        )
+
+    # 3. Orthopedics / Musculoskeletal
+    if any(w in text for w in ["bone", "fracture", "joint", "knee", "shoulder", "sprain", "swelling", "back pain"]):
+        return TriageResponse(
+            triage_id=triage_id,
+            urgency="ROUTINE",
+            urgencyLabel="Orthopedic Specialist Evaluation",
+            badgeColor="bg-blue-600 text-white",
+            alertClass="border-blue-500 bg-blue-50 text-blue-900",
+            recommendedDept="orthopedics",
+            departmentName="Orthopedics & Joint Reconstruction",
+            recommendedDoctorId="doc-3",
+            summary="Musculoskeletal / structural joint presentation detected. Radiography and orthopedic consult recommended.",
+            possibleConditions=[
+                ConditionHypothesis(name="Ligamentous Strain / Joint Sprain", likelihood="Probable (65%)"),
+                ConditionHypothesis(name="Meniscal Tear or Tendinopathy", likelihood="Differential"),
+                ConditionHypothesis(name="Non-displaced Stress Fracture", likelihood="Investigate via X-Ray")
+            ],
+            firstAid=[
+                "Implement R.I.C.E. protocol: Rest, Ice, Compression, Elevation.",
+                "Avoid weight-bearing on the affected joint if pain is acute.",
+                "Use an elastic support bandage without compromising circulation."
+            ],
+            redFlags=[
+                "Inability to bear weight for more than 4 consecutive steps",
+                "Obvious visible angular deformity or bone protrusion",
+                "Loss of distal pulse or cold sensation in the toes/fingers"
+            ],
+            suggestedQuestions=[
+                "Are weight-bearing X-rays or an MRI necessary?",
+                "Is physical therapy and bracing sufficient vs surgical repair?",
+                "What non-steroidal anti-inflammatory regimen is safest?"
+            ],
+            timestamp=datetime.utcnow()
+        )
+
+    # 4. Pediatrics
+    if any(w in text for w in ["child", "baby", "pediatric", "toddler", "infant", "fever in kid"]):
+        return TriageResponse(
+            triage_id=triage_id,
+            urgency="URGENT",
+            urgencyLabel="Pediatric Fast-Track",
+            badgeColor="bg-purple-600 text-white",
+            alertClass="border-purple-500 bg-purple-50 text-purple-900",
+            recommendedDept="pediatrics",
+            departmentName="Pediatrics & Child Wellness",
+            recommendedDoctorId="doc-4",
+            summary="Pediatric symptom cluster detected. Pediatrician assessment recommended to verify hydration and vitals.",
+            possibleConditions=[
+                ConditionHypothesis(name="Pediatric Viral Syndrome / Upper Airway Infection", likelihood="Probable (68%)"),
+                ConditionHypothesis(name="Acute Otitis Media / Streptococcal Pharyngitis", likelihood="Differential"),
+                ConditionHypothesis(name="Febrile Dehydration", likelihood="Monitor Closely")
+            ],
+            firstAid=[
+                "Offer small, frequent sips of oral electrolyte maintenance solution.",
+                "Administer age/weight-adjusted antipyretic (paracetamol/ibuprofen) per pediatrician guidelines.",
+                "Keep child in light, breathable cotton clothing."
+            ],
+            redFlags=[
+                "Inconsolable crying or extreme lethargy with poor eye contact",
+                "Fever exceeding 104°F or fever in infants under 3 months",
+                "Sunken fontanelle or fewer than 3 wet diapers in 24 hours"
+            ],
+            suggestedQuestions=[
+                "Does my child require a rapid strep test or urinalysis?",
+                "What is the exact dosage of antipyretics by current weight in kg?",
+                "What are the specific parameters requiring immediate emergency return?"
+            ],
+            timestamp=datetime.utcnow()
+        )
+
+    # Default General Triage
+    return TriageResponse(
+        triage_id=triage_id,
+        urgency="ROUTINE",
+        urgencyLabel="General Outpatient Consultation",
+        badgeColor="bg-teal-600 text-white",
+        alertClass="border-teal-500 bg-teal-50 text-teal-900",
+        recommendedDept="internal_medicine",
+        departmentName="Internal Medicine & Primary Care",
+        recommendedDoctorId="doc-1",
+        summary="Symptoms indicate a stable, non-emergent presentation suitable for an outpatient specialist consultation.",
+        possibleConditions=[
+            ConditionHypothesis(name="General Clinical Evaluation Required", likelihood="Moderate"),
+            ConditionHypothesis(name="Self-Limiting Metabolic / Viral Syndrome", likelihood="Differential")
+        ],
+        firstAid=[
+            "Maintain balanced hydration and adequate rest.",
+            "Log your daily temperature and symptom duration.",
+            "Avoid strenuous physical exertion until evaluated."
+        ],
+        redFlags=[
+            "Sudden severe worsening of symptoms or high continuous fever",
+            "Development of chest tightness or difficulty catching your breath",
+            "New onset confusion, syncope, or severe uncontrollable pain"
+        ],
+        suggestedQuestions=[
+            "What baseline screening or laboratory tests are recommended?",
+            "Could my symptoms relate to dietary or lifestyle factors?",
+            "What is the recommended follow-up timeline?"
+        ],
+        timestamp=datetime.utcnow()
+    )
