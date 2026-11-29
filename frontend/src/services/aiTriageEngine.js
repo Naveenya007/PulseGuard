@@ -104,6 +104,7 @@ export function analyzeSymptoms(userInput) {
     text.includes("head trauma severe");
 
   const mentionsFever = /\b(?:fever|febrile|temperature)\b/.test(text);
+  const hasOtherTriageSymptoms = /\b(?:cough|breath|wheez|asthma|bronchitis|phlegm|mucus|flu|covid|pneumonia|sore throat|congestion|headache|migraine|aura|concussion|dizz(?:y|iness)|vertigo|faint|stomach|abdomen|abdominal|belly|nausea|vomit|diarrhea|cramp|chest pain|heart attack|rash|itch|eczema|acne|hives|blister|knee|joint|fracture|sprain|back pain|neck pain)\b/.test(text);
   const isFeverEmergency = mentionsFever && (
     text.includes("stiff neck") ||
     text.includes("confusion") ||
@@ -166,7 +167,7 @@ export function analyzeSymptoms(userInput) {
   }
 
   // Fever needs its own assessment instead of falling through to the generic triage.
-  if (mentionsFever) {
+  if (mentionsFever && !hasOtherTriageSymptoms) {
     const isChild = /\b(?:child|baby|infant|toddler|pediatric|kid|son|daughter|newborn)\b/.test(text);
     const isYoungInfant = /\b(?:under|less than|younger than)\s*(?:3|three)\s*months?\b/.test(text) ||
       (text.includes("newborn") && text.includes("fever"));
@@ -284,19 +285,23 @@ export function analyzeSymptoms(userInput) {
         recommendedDept: isRespiratoryDistress ? "emergency" : "internal",
         departmentName: isRespiratoryDistress ? "Emergency & Trauma Level 1" : "Internal Medicine & Pulmonology",
         recommendedDoctorId: isRespiratoryDistress ? "doc-6" : "doc-5",
-        summary: "Respiratory tract involvement noted. Pulse oximetry monitoring, breath sound auscultation, and airway management recommended.",
+        summary: mentionsFever
+          ? "Respiratory symptoms with fever reported. Record the measured temperature and monitor breathing and hydration; assessment depends on severity, duration, and age."
+          : "Respiratory tract involvement noted. Pulse oximetry monitoring, breath sound auscultation, and airway management recommended.",
         possibleConditions: [
           { name: "Acute Bronchitis / Viral Tracheobronchitis", likelihood: "68%" },
           { name: "Reactive Airway Disease / Asthma Exacerbation", likelihood: "54%" },
           { name: "Community-Acquired Pneumonia", likelihood: "38%" }
         ],
         firstAid: [
+          ...(mentionsFever ? ["Measure and record the temperature; drink fluids regularly and rest."] : []),
           "Sit upright in a 'tripod position' (leaning forward with hands on knees) to optimize lung expansion.",
           "Use your rescue bronchodilator inhaler (Albuterol) with a spacer if diagnosed with asthma.",
           "Use a warm-mist humidifier or breathe steam from a warm shower to loosen viscous bronchial secretions.",
           "Monitor peripheral oxygen saturation (SpO2) with a pulse oximeter if available (target >= 95%)."
         ],
         redFlags: [
+          ...(mentionsFever ? ["Very high or persistent fever, worsening condition, or fever in an infant under 3 months — contact a clinician promptly."] : []),
           "SpO2 dropping below 92% on room air",
           "Intercostal retractions (skin sinking between ribs when breathing)",
           "Coughing up significant amounts of bright red blood (hemoptysis)",
