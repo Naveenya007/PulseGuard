@@ -1,4 +1,5 @@
 import uuid
+import re
 from datetime import datetime
 from config import settings
 from schemas.triage_schema import TriageRequest, TriageResponse, ConditionHypothesis
@@ -6,6 +7,13 @@ from schemas.triage_schema import TriageRequest, TriageResponse, ConditionHypoth
 def perform_ai_triage(request: TriageRequest) -> TriageResponse:
     text = (request.symptoms or "").lower()
     triage_id = f"TR-{uuid.uuid4().hex[:6].upper()}"
+
+    def symptom_reported(phrase: str) -> bool:
+        index = text.find(phrase)
+        if index < 0:
+            return False
+        prefix = text[max(0, index - 24):index]
+        return re.search(r"\b(?:no|not|without|denies|denied)\s+(?:(?:any|a|the)\s+)?$", prefix) is None
 
     # 1. Critical Emergency Red Flags (Cardiac, Stroke, Anaphylaxis, Severe Trauma)
     is_cardiac = (
@@ -23,11 +31,34 @@ def perform_ai_triage(request: TriageRequest) -> TriageResponse:
         "swollen tongue" in text or "difficulty breathing after eating" in text
     )
 
-    if is_cardiac or is_stroke or is_anaphylaxis:
+    emergency_warning_signs = [
+        "stiff neck",
+        "rash that does not fade",
+        "non-blanching rash",
+        "non blanching rash",
+        "seizure",
+        "difficult to wake",
+        "hard to wake",
+        "not responding",
+        "confusion",
+        "confused",
+        "difficulty breathing",
+        "trouble breathing",
+        "cannot breathe",
+        "blue lips",
+        "blue or grey lips",
+        "uncontrolled bleeding",
+    ]
+    reported_emergency_signs = [
+        sign for sign in emergency_warning_signs if symptom_reported(sign)
+    ]
+
+    if is_cardiac or is_stroke or is_anaphylaxis or reported_emergency_signs:
         condition_name = (
             "Acute Coronary Syndrome (Myocardial Infarction / Angina)" if is_cardiac
             else "Acute Ischemic Stroke (CVA)" if is_stroke
-            else "Systemic Anaphylaxis"
+            else "Systemic Anaphylaxis" if is_anaphylaxis
+            else "Emergency warning sign requiring immediate assessment"
         )
         return TriageResponse(
             triage_id=triage_id,
@@ -38,26 +69,29 @@ def perform_ai_triage(request: TriageRequest) -> TriageResponse:
             recommendedDept="emergency",
             departmentName="Emergency & Trauma Level 1",
             recommendedDoctorId="doc-5",
-            summary="Potential high-acuity life-critical presentation detected. Immediate emergency medical intervention is required.",
+            summary=(
+                "Potential high-acuity emergency warning sign detected. Immediate professional "
+                "medical assessment is required."
+            ),
             possibleConditions=[
                 ConditionHypothesis(name=condition_name, likelihood="High Priority Alert"),
                 ConditionHypothesis(name="Unstable Cardiopulmonary Compromise", likelihood="Rule Out Immediately")
             ],
             firstAid=[
-                "Call 911 or activate the Hospital Emergency SOS immediately.",
-                "Chew 325mg non-enteric Aspirin if not allergic and advised by dispatch." if is_cardiac else "Keep patient in a seated recovery position.",
-                "Do NOT drive yourself to the hospital; await paramedic transport with ECG telemetry.",
-                "Loosen tight clothing around neck and waist."
+                "Contact your local emergency services now or use the Hospital Emergency SOS.",
+                "Stay with the person and follow the emergency dispatcher's instructions.",
+                "Do not give food, drink, or medication unless an emergency professional advises it.",
+                "Do not delay urgent care to continue this chat."
             ],
-            redFlags=[
-                "Radiating pain to left arm, neck, or jaw",
-                "Loss of consciousness, severe dizziness, or cold diaphoresis",
-                "Cyanosis (blue tint around lips or fingernails)"
+            redFlags=reported_emergency_signs or [
+                "Chest pain or pressure, trouble breathing, or blue lips",
+                "Sudden weakness, facial drooping, or slurred speech",
+                "Confusion, seizure, or difficulty waking"
             ],
             suggestedQuestions=[
-                "What does the 12-lead ECG and serial troponin reveal?",
-                "Is urgent catheterization or thrombolysis indicated?",
-                "What are continuous telemetry cardiac metrics?"
+                "When did the warning signs start, and are they getting worse?",
+                "What emergency symptoms should the responder know about?",
+                "What medical conditions or allergies should be shared with responders?"
             ],
             timestamp=datetime.utcnow()
         )

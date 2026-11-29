@@ -5,12 +5,14 @@ from database.connection import get_db
 from database.models import TriageRecord
 from schemas.triage_schema import TriageRequest, TriageResponse
 from services.ai_service import perform_ai_triage
+from services.rag_service import perform_rag_triage
 
 router = APIRouter(prefix="/api/triage", tags=["AI Triage & Emergency"])
 
 @router.post("/analyze", response_model=TriageResponse)
 def analyze_symptoms(request: TriageRequest, db: Session = Depends(get_db)):
-    triage_result = perform_ai_triage(request)
+    rule_based_result = perform_ai_triage(request)
+    triage_result = perform_rag_triage(request, rule_based_result)
 
     # Persist in database for the Clinical Queue
     db_record = TriageRecord(

@@ -28,3 +28,6 @@ class TriageResponse(BaseModel):
     redFlags: List[str]
     suggestedQuestions: List[str]
     timestamp: datetime
+    assistantMessage: str = ""
+    assessmentSource: str = "rule_based_fallback"
+    retrievedGuidelines: List[str] = Field(default_factory=list)

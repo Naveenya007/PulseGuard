@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     ]
     DATABASE_URL: str = "sqlite:///./hospital.db"
     GEMINI_API_KEY: str = ""
-    AI_MODEL: str = "gemini-1.5-flash"
+    AI_MODEL: str = "gemini-2.5-flash"
 
     class Config:
         env_file = ".env"

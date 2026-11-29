@@ -55,6 +55,8 @@ def health_check():
         "service": settings.PROJECT_NAME,
         "status": "Healthy & Online",
         "emergency_dispatch_active": True,
+        "rag_enabled": True,
+        "gemini_configured": bool(settings.GEMINI_API_KEY),
         "docs_url": "/docs"
     }
 

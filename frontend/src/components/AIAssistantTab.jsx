@@ -64,15 +64,28 @@ export default function AIAssistantTab({ onSelectDoctorForBooking, onOpenEmergen
     setIsTyping(true);
 
     // AI clinical & conversational reasoning
-    setTimeout(() => {
-      const result = analyzeSymptoms(query);
+    setTimeout(async () => {
+      let result = analyzeSymptoms(query);
       const aiResponseId = 'msg-ai-' + Date.now();
 
-      // If clinical triage was identified, record to backend queue in background
       if (result.triageData) {
-        triageAPI.analyze({ symptoms: query, patient_name: "Patient Triage" }).catch(() => {
-          // Graceful local mode if backend is offline
-        });
+        try {
+          const assessment = await triageAPI.analyze({
+            symptoms: query,
+            patient_name: "Patient Triage"
+          });
+          result = {
+            ...result,
+            text: assessment.assistantMessage || result.text,
+            triageData: { ...result.triageData, ...assessment }
+          };
+        } catch (error) {
+          console.warn('Backend triage unavailable; showing local assessment.', error);
+          result = {
+            ...result,
+            text: `${result.text}\n\nThe online assessment service is unavailable, so this is a local preliminary response.`
+          };
+        }
       }
 
       const aiReply = {
@@ -333,7 +346,13 @@ export default function AIAssistantTab({ onSelectDoctorForBooking, onOpenEmergen
                         <span className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${msg.triageData.badgeColor}`}>
                           {msg.triageData.urgencyLabel}
                         </span>
-                        <span className="text-xs text-slate-500 font-medium">Triage Protocol Verified</span>
+                        <span className="text-xs text-slate-500 font-medium">
+                          {msg.triageData.assessmentSource === 'gemini_rag'
+                            ? 'Gemini + guideline RAG'
+                            : msg.triageData.assessmentSource === 'rule_based_safety'
+                              ? 'Emergency safety rules'
+                              : 'Rule-based fallback'}
+                        </span>
                       </div>
                       <button
                         onClick={() => handleCopySummary(msg.triageData, msg.id)}
@@ -367,6 +386,11 @@ export default function AIAssistantTab({ onSelectDoctorForBooking, onOpenEmergen
                     <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200">
                       {msg.triageData.summary}
                     </p>
+                    {msg.triageData.retrievedGuidelines?.length > 0 && (
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Retrieved references: {msg.triageData.retrievedGuidelines.join('; ')}
+                      </p>
+                    )}
 
                     {/* Possible Conditions / Probabilities */}
                     {msg.triageData.possibleConditions && msg.triageData.possibleConditions.length > 0 && (

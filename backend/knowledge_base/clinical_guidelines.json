@@ -40,5 +40,42 @@
         "target_doctor": "Dr. Julian Ross, MD, FAAP"
       }
     ]
-  }
+  },
+  "clinical_guidance": [
+    {
+      "id": "general-symptom-safety",
+      "title": "General symptom safety",
+      "content": "An online symptom assessment is preliminary and cannot establish a diagnosis. Consider symptom onset, duration, severity, associated symptoms, and relevant medical history. Seek professional assessment for severe, persistent, worsening, or concerning symptoms; use local emergency services for emergency warning signs.",
+      "source": "PulseGuard triage safety protocol",
+      "source_url": ""
+    },
+    {
+      "id": "fever-assessment",
+      "title": "General fever assessment",
+      "content": "Fever is a symptom and does not by itself identify the cause. Record the measured temperature, how it was measured, duration, age, associated symptoms, hydration, and relevant medical history. Encourage fluids and rest. Seek clinical advice for worsening, persistent, or concerning symptoms; do not use this information as a diagnosis.",
+      "source": "MedlinePlus, Fever",
+      "source_url": "https://medlineplus.gov/fever.html"
+    },
+    {
+      "id": "child-fever",
+      "title": "Fever in babies and children",
+      "content": "Use a digital thermometer to measure a child's temperature. NHS guidance identifies 38 C or higher as a high temperature in children. A baby under 3 months with a temperature of 38 C or higher needs urgent medical advice; a baby aged 3 to 6 months with 39 C or higher also needs urgent medical advice. Encourage fluids and monitor the child. Do not give aspirin to children. Follow medicine packaging and professional advice.",
+      "source": "NHS, High temperature (fever) in children",
+      "source_url": "https://www.nhs.uk/symptoms/fever-in-children/"
+    },
+    {
+      "id": "fever-emergency-signs",
+      "title": "Emergency warning signs with fever",
+      "content": "Seek emergency care for fever with difficulty breathing, blue or grey lips, seizure, confusion, being difficult to wake, stiff neck, or a rash that does not fade when pressed. These are warning signs and require urgent professional assessment.",
+      "source": "NHS, High temperature (fever) in children; MedlinePlus, Fever",
+      "source_url": "https://www.nhs.uk/symptoms/fever-in-children/"
+    },
+    {
+      "id": "chest-pain-emergency",
+      "title": "Chest pain and emergency triage",
+      "content": "New severe chest pain or pressure, especially with shortness of breath, fainting, sweating, or pain spreading to the arm, jaw, back, or neck, can be an emergency. Activate local emergency services rather than delaying for an online assessment.",
+      "source": "PulseGuard emergency triage protocol",
+      "source_url": ""
+    }
+  ]
 }
