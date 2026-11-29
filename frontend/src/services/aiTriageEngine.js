@@ -103,13 +103,27 @@ export function analyzeSymptoms(userInput) {
     text.includes("collapsed") ||
     text.includes("head trauma severe");
 
-  if (isCardiacEmergency || isStrokeEmergency || isAnaphylaxis || isSevereTrauma) {
+  const mentionsFever = /\b(?:fever|febrile|temperature)\b/.test(text);
+  const isFeverEmergency = mentionsFever && (
+    text.includes("stiff neck") ||
+    text.includes("confusion") ||
+    text.includes("seizure") ||
+    text.includes("hard to wake") ||
+    text.includes("difficult to wake") ||
+    text.includes("can't breathe") ||
+    text.includes("cannot breathe") ||
+    text.includes("blue lips")
+  );
+
+  if (isCardiacEmergency || isStrokeEmergency || isAnaphylaxis || isSevereTrauma || isFeverEmergency) {
     const conditionTitle = isCardiacEmergency
       ? "Acute Coronary Syndrome (Myocardial Infarction / Angina)"
       : isStrokeEmergency
       ? "Acute Ischemic Stroke (CVA - Cerebrovascular Accident)"
       : isAnaphylaxis
       ? "Severe Systemic Anaphylaxis / Airway Compromise"
+      : isFeverEmergency
+      ? "Fever with a potentially serious warning sign"
       : "Major Acute Trauma / Hemorrhagic Shock";
 
     return {
@@ -146,6 +160,55 @@ export function analyzeSymptoms(userInput) {
           "What does the immediate 12-lead ECG and high-sensitivity serial troponin panel indicate?",
           "Is emergency cardiac catheterization (PCI) or thrombolytic therapy required?",
           "What are my continuous telemetry oxygenation and blood pressure parameters?"
+        ]
+      }
+    };
+  }
+
+  // Fever needs its own assessment instead of falling through to the generic triage.
+  if (mentionsFever) {
+    const isChild = /\b(?:child|baby|infant|toddler|pediatric|kid|son|daughter|newborn)\b/.test(text);
+    const isYoungInfant = /\b(?:under|less than|younger than)\s*(?:3|three)\s*months?\b/.test(text) ||
+      (text.includes("newborn") && text.includes("fever"));
+    const isHighFever = /\b(?:103|104|105|106)\s*°?\s*(?:f|fahrenheit)\b|\b(?:39[.]?5|40|41)\s*°?\s*(?:c|celsius)\b/.test(text);
+    const isProlongedFever = /\b(?:3|three|4|four|5|five)\s+days?\b/.test(text);
+    const isUrgentFever = isYoungInfant || isHighFever || isProlongedFever;
+    const departmentName = isChild ? "Pediatrics & Child Health" : "Internal Medicine";
+
+    return {
+      isConversational: false,
+      text: "Fever can have many causes, and I can't determine the cause from fever alone. What is the measured temperature and unit (°C or °F), how long has it lasted, how old is the person, and are there other symptoms?",
+      triageData: {
+        urgency: isUrgentFever ? "URGENT" : "ROUTINE",
+        urgencyLabel: isYoungInfant
+          ? "Urgent: Fever in an Infant Under 3 Months"
+          : isUrgentFever
+          ? "Fever — Prompt Clinical Advice"
+          : "Fever Symptom Assessment",
+        badgeColor: isUrgentFever ? "bg-amber-500 text-white" : "bg-teal-600 text-white",
+        alertClass: "border-amber-300 bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200",
+        recommendedDept: isChild ? "pediatrics" : "internal",
+        departmentName,
+        recommendedDoctorId: isChild ? "doc-4" : "doc-5",
+        summary: isYoungInfant
+          ? "A measured temperature of 38°C (100.4°F) or higher in an infant under 3 months needs prompt medical assessment. Contact a clinician now."
+          : "Fever is a symptom, not a diagnosis. Temperature, duration, age, hydration, and accompanying symptoms help determine the right next step.",
+        possibleConditions: [],
+        firstAid: [
+          "Measure the temperature with a thermometer and note the reading, unit, and time.",
+          "Drink fluids regularly and rest; wear light, comfortable clothing.",
+          "If using a fever medicine, follow its label and a clinician's advice. Do not give aspirin to children."
+        ],
+        redFlags: [
+          "Difficulty breathing, blue lips, confusion, a seizure, or being hard to wake — seek emergency care now.",
+          "Stiff neck with fever, or a new purple/non-blanching rash — seek urgent medical care.",
+          "A measured temperature of 38°C (100.4°F) or higher in a baby under 3 months — contact a clinician promptly.",
+          "Fever around 39.5°C (103°F) or higher, lasting 3 days or more, worsening, or with very little/dark urine — contact a clinician."
+        ],
+        suggestedQuestions: [
+          "What is the measured temperature and how was it taken?",
+          "When did the fever start, and is it getting better or worse?",
+          "How old is the person, and what other symptoms or medical conditions are present?"
         ]
       }
     };
