@@ -1,5 +1,12 @@
 # Backend triage, LLM, and RAG
 
+## Database
+
+The default SQLite database is `backend/hospital.db`. Relative SQLite URLs in
+`DATABASE_URL` are resolved from the backend folder, so starting the server from
+the project root or from `backend/` uses the same database file. Set
+`DATABASE_URL` to an absolute SQLite path or a database server URL to override it.
+
 The `POST /api/triage/analyze` endpoint first runs the deterministic emergency rules in
 `services/ai_service.py`. Non-critical requests are matched against the local
 `knowledge_base/clinical_guidelines.json` corpus, and the most relevant passages are
